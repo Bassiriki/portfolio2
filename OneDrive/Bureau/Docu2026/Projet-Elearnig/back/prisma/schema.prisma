@@ -1,0 +1,365 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id            String         @id @default(cuid())
+  name          String
+  description   String?        @db.Text
+  email         String         @unique
+  telephone     String?
+  adresse       String?
+  logo          String?        @db.MediumText
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  categories    Categorie[]
+  cours         Cours[]
+  jois          Joi[]
+  notifications Notification[]
+  quizzes       Quiz[]
+  salles        Salle[]
+  users         User[]
+}
+
+model User {
+  id                 String              @id @default(cuid())
+  username           String              @unique
+  lastname           String
+  firstname          String
+  telephone          String
+  adresse            String
+  email              String              @unique
+  password           String
+  role               Role
+  isActive           Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  organizationId     String?
+  attempts           Attempt[]
+  contentCompletions ContentCompletion[]
+  salles             SalleParticipant[]
+  organization       Organization?       @relation(fields: [organizationId], references: [id])
+  userCours          UserCours[]
+  notifications      Notification[]
+  cours              Cours[]             @relation("UserCourses")
+
+  @@index([organizationId], map: "User_organizationId_fkey")
+}
+
+model Cours {
+  id             String          @id @default(cuid())
+  titre          String
+  description    String?         @db.Text
+  categorieId    String
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  image          String?         @db.MediumText
+  photo          String?         @db.MediumText
+  organizationId String?
+  activatedAt    DateTime        @default(now())
+  archivedAt     DateTime?
+  isArchived     Boolean         @default(false)
+  isPublic       Boolean         @default(false)
+  categorie      Categorie       @relation(fields: [categorieId], references: [id])
+  organization   Organization?   @relation(fields: [organizationId], references: [id])
+  contents       CourseContent[]
+  quiz           Quiz?
+  salles         SalleCours[]
+  userCours      UserCours[]
+  users          User[]          @relation("UserCourses")
+
+  modules CourseModule[]
+
+  @@index([categorieId], map: "Cours_categorieId_fkey")
+  @@index([organizationId], map: "Cours_organizationId_fkey")
+}
+
+model CourseModule {
+  id          String          @id @default(cuid())
+  titre       String
+  description String?         @db.Text
+  order       Int             @default(0)
+  coursId     String
+  cours       Cours           @relation(fields: [coursId], references: [id], onDelete: Cascade)
+  contents    CourseContent[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([coursId])
+}
+
+model CourseContent {
+  id          String              @id @default(cuid())
+  titre       String
+  description String?             @db.Text
+  type        ContentType         @default(VIDEO)
+  order       Int                 @default(0)
+  content     String?             @db.Text
+  videoUrl    String?             @db.Text
+  articleUrl  String?             @db.Text
+  thumbnail   String?             @db.Text
+  coursId     String
+  parentId    String?
+  moduleId    String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  completions ContentCompletion[]
+  cours       Cours               @relation(fields: [coursId], references: [id], onDelete: Cascade)
+  parent      CourseContent?      @relation("ContentHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children    CourseContent[]     @relation("ContentHierarchy")
+  module      CourseModule?       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@index([coursId])
+  @@index([parentId])
+  @@index([moduleId])
+}
+
+model ContentCompletion {
+  id          String        @id @default(cuid())
+  userId      String
+  contentId   String
+  completed   Boolean       @default(false)
+  completedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  content     CourseContent @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contentId])
+  @@index([userId])
+  @@index([contentId])
+}
+
+model Salle {
+  id             String             @id @default(cuid())
+  nom            String
+  capacite       Int
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  organizationId String?
+  status         String             @default("DISPONIBLE")
+  organization   Organization?      @relation(fields: [organizationId], references: [id])
+  cours          SalleCours[]
+  participants   SalleParticipant[]
+  notifications  Notification[]
+
+  @@index([organizationId], map: "Salle_organizationId_fkey")
+}
+
+model SalleParticipant {
+  id         String   @id @default(cuid())
+  salleId    String
+  userId     String
+  assignedBy String?
+  assignedAt DateTime @default(now())
+  salle      Salle    @relation(fields: [salleId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([salleId, userId])
+  @@index([salleId])
+  @@index([userId])
+}
+
+model SalleCours {
+  id         String   @id @default(cuid())
+  salleId    String
+  coursId    String
+  assignedBy String?
+  assignedAt DateTime @default(now())
+  cours      Cours    @relation(fields: [coursId], references: [id], onDelete: Cascade)
+  salle      Salle    @relation(fields: [salleId], references: [id], onDelete: Cascade)
+
+  @@unique([salleId, coursId])
+  @@index([salleId])
+  @@index([coursId])
+}
+
+model Categorie {
+  id             String        @id @default(cuid())
+  nom            String
+  description    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  cours          Cours[]
+
+  @@index([organizationId], map: "Categorie_organizationId_fkey")
+}
+
+/**
+ * =====================   QUIZ SYSTEM   =====================
+ */
+
+model Joi {
+  id             String        @id @default(cuid())
+  titre          String
+  description    String?
+  image          String?       @db.MediumText
+  organizationId String?
+  startDate      DateTime?
+  endDate        DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  isPublic       Boolean       @default(false)
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  quiz           Quiz?
+
+  @@index([organizationId], map: "Joi_organizationId_fkey")
+}
+
+model Quiz {
+  id             String        @id @default(cuid())
+  title          String
+  description    String?
+  coursId        String?       @unique
+  createdAt      DateTime      @default(now())
+  joiId          String?       @unique
+  organizationId String?
+  duration       Int?          @default(0)
+  attempts       Attempt[]
+  questions      Question[]
+  cours          Cours?        @relation(fields: [coursId], references: [id])
+  joi            Joi?          @relation(fields: [joiId], references: [id])
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId], map: "Quiz_organizationId_fkey")
+}
+
+model Question {
+  id       String       @id @default(cuid())
+  text     String
+  type     QuestionType @default(QCM)
+  quizId   String
+  duration Int?         @default(60)
+  choices  Choice[]
+  quiz     Quiz         @relation(fields: [quizId], references: [id])
+
+  @@index([quizId], map: "Question_quizId_fkey")
+}
+
+model Choice {
+  id         String   @id @default(cuid())
+  text       String
+  isCorrect  Boolean  @default(false)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id])
+
+  @@index([questionId], map: "Choice_questionId_fkey")
+}
+
+model Attempt {
+  id        String          @id @default(cuid())
+  quizId    String
+  userId    String?
+  score     Int
+  total     Int
+  passed    Boolean         @default(false)
+  status    AttemptStatus   @default(COMPLETED)
+  createdAt DateTime        @default(now())
+  quiz      Quiz            @relation(fields: [quizId], references: [id])
+  user      User?           @relation(fields: [userId], references: [id])
+  answers   AttemptAnswer[]
+
+  @@index([quizId], map: "Attempt_quizId_fkey")
+  @@index([userId], map: "Attempt_userId_fkey")
+}
+
+model AttemptAnswer {
+  id           String  @id @default(cuid())
+  attemptId    String
+  questionId   String
+  choiceId     String?
+  textResponse String? @db.Text
+  manualScore  Int?
+  attempt      Attempt @relation(fields: [attemptId], references: [id])
+
+  @@index([attemptId], map: "AttemptAnswer_attemptId_fkey")
+}
+
+enum AttemptStatus {
+  COMPLETED
+  PENDING
+}
+
+model UserCours {
+  id                   String    @id @default(cuid())
+  userId               String
+  coursId              String
+  assignedBy           String?
+  status               Status    @default(EN_COURS)
+  assignedAt           DateTime  @default(now())
+  completedAt          DateTime?
+  progress             Int       @default(0)
+  currentTime          Int?
+  allContentsCompleted Boolean   @default(false)
+  completionPercentage Int       @default(0)
+  quizCompleted        Boolean   @default(false)
+  cours                Cours     @relation(fields: [coursId], references: [id])
+  user                 User      @relation(fields: [userId], references: [id])
+
+  @@unique([userId, coursId])
+  @@index([coursId], map: "UserCours_coursId_fkey")
+}
+
+model Notification {
+  id             String        @id @default(cuid())
+  titre          String
+  message        String        @db.Text
+  type           String        @default("INFO")
+  publishedBy    String
+  isActive       Boolean       @default(true)
+  unread         Boolean       @default(true)
+  organizationId String?
+  userId         String?
+  salleId        String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  user           User?         @relation(fields: [userId], references: [id])
+  salle          Salle?        @relation(fields: [salleId], references: [id])
+
+  @@index([organizationId], map: "Notification_organizationId_fkey")
+  @@index([userId], map: "Notification_userId_fkey")
+  @@index([salleId], map: "Notification_salleId_fkey")
+}
+
+enum Role {
+  ADMIN
+  PARTICIPANT
+  SUPERADMIN
+  GESTIONNAIRE
+}
+
+enum Status {
+  EN_COURS
+  COMPLETE
+}
+
+enum ContentType {
+  VIDEO
+  TEXT
+  ARTICLE
+  VIDEO_LINK
+}
+
+enum QuestionType {
+  QCM
+  DISSERTATION
+}
+
+model Partner {
+  id        String   @id @default(cuid())
+  name      String
+  logo      String?  @db.MediumText
+  website   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

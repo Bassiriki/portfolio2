@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String  @id @default(cuid())
+  email       String        @unique
+  name        String?
+  role        Role
+  participant Participant[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Participant {
+  id        String   @id @default(cuid())
+  nom       String?
+  prenom    String?
+  age       Int?
+  email     String   @unique
+  cours     Cours[]
+  telephone String?
+  createdAt DateTime @default(now())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+}
+
+enum TypeContenu {
+  VIDEO
+  TEXTE
+  ARTICLE
+  QUIZ
+}
+
+enum Role {
+  ADMIN
+  SUPER_ADMIN
+  PARTICIPANT
+}
+
+model Cours {
+  id           String  @id @default(cuid())
+  titre        String
+  typeContenu  TypeContenu
+  contenuTexte String?
+  videoPath    String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  participants Participant[] 
+}
+
+model Admin {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

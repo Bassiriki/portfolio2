@@ -1,0 +1,12 @@
+
+🔍 Checking SuperAdmin role in database...
+
+✅ SuperAdmin found:
+   ID: cmirjye620000bqx49vz4fnlj
+   Username: superadmin_hmp
+   Email: superadmin@hmp.com
+   Role: SUPERADMIN
+   Name: System SuperAdmin
+   Organization ID: NULL (correct for SUPERADMIN)
+
+✅ Role is correctly set to SUPERADMIN

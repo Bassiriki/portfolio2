@@ -1,0 +1,43 @@
+{
+  "name": "backend-hmp",
+  "version": "1.0.0",
+  "main": "build/index.js",
+  "scripts": {
+    "dev": "ts-node-dev -r dotenv/config --respawn --transpile-only src/index.ts",
+    "build": "tsc",
+    "start": "node build/index.js",
+    "create-superadmin": "ts-node create_superadmin.ts",
+    "prod": "npm install && npx prisma generate && npx prisma migrate deploy && npm run build && npm run start"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.17.1",
+    "@types/pdfkit": "^0.17.4",
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "joi": "^18.0.2",
+    "jsonwebtoken": "^9.0.3",
+    "minio": "^8.0.6",
+    "multer": "^2.0.2",
+    "nodemailer": "^7.0.11",
+    "pdf-lib": "^1.17.1",
+    "pdfkit": "^0.17.2",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^24.8.1",
+    "@types/nodemailer": "^7.0.4",
+    "@types/xlsx": "^0.0.35",
+    "nodemon": "^3.1.10",
+    "prisma": "^6.17.1",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.9.3"
+  }
+}
